@@ -1,0 +1,20 @@
+func lockFlowTests() {
+    var f = LockFlow(stage: .idle)
+    expect(f.start() == .none && f.stage == .settling, "start → settling")
+    expect(f.shutterOpened() == .restoreWallpapers && f.stage == .idle, "beklemede açıldı → iptal + geri yükle")
+    f = LockFlow(stage: .idle); _ = f.start()
+    expect(f.settleElapsed(now: 10) == .callLock, "bekleme bitti → kilitle")
+    expect(f.poll(now: 11.5, screenLocked: false) == .none, "1,5 sn'de kilit yok → beklemeye devam")
+    expect(f.poll(now: 13, screenLocked: true) == .none && f.stage == .locked, "geç gelen kilit kabul")
+    expect(f.unlocked() == .restoreWallpapers && f.stage == .idle, "kilit açıldı → geri yükle")
+    f = LockFlow(stage: .idle); _ = f.start(); _ = f.settleElapsed(now: 0)
+    expect(f.poll(now: 5.1, screenLocked: false) == .reportFailure && f.stage == .idle, "5 sn → başarısız")
+    f = LockFlow(stage: .idle); _ = f.start(); _ = f.settleElapsed(now: 0)
+    expect(f.unlocked() == .restoreWallpapers, "doğrulama sırasında gelen kilit açma da geri yükler")
+    var lk = LockFlow(stage: .locked)
+    expect(lk.shutterOpened() == .none && lk.stage == .locked, "kilitliyken açılma isteği akışı bozmaz")
+    // Yan durumlar
+    var idle = LockFlow(stage: .idle)
+    expect(idle.unlocked() == .none, "kendi başlatmadığımız kilidin açılması → hiçbir şey")
+    expect(idle.settleElapsed(now: 1) == .none, "iptal edilmiş akışta gecikmiş bekleme → kilitleme yok")
+}

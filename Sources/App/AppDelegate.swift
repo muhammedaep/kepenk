@@ -1,0 +1,200 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private var statusItem: NSStatusItem!
+    private let settings = Settings(store: UserDefaults.standard)
+    private lazy var controller = ShutterController(settings: settings, sound: ShutterSound(settings: settings))
+    private lazy var lockManager = LockManager(settings: settings)
+    private var warnedLockFailure = false
+    private lazy var noteWindow = NoteWindowController()
+    private lazy var settingsWindow = SettingsWindowController(settings: settings, controller: controller,
+                                                               onHandleChange: { [weak self] in self?.rebuildHandles() },
+                                                               onAwakeChange: { [weak self] in self?.updateAwake() },
+                                                               updater: updater)
+    private var screenSaverRunning = false
+    private lazy var updater = Updater(isAllowed: { [weak self] in
+        guard let self else { return false }
+        return updatesAllowed(phase: self.controller.phase, screenLocked: LockManager.isScreenLocked(),
+                              screenSaverRunning: self.screenSaverRunning)
+    })
+    private let awake = AwakeManager()
+    private let menu = NSMenu()
+    private var handles: [HandleWindow] = []
+    private var idleTimer: Timer?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Paket kimliği app.kepenk.Kepenk → io.github.muhammedaep.kepenk: ayarları bir kez taşı.
+        if let old = UserDefaults(suiteName: legacyDefaultsDomain) {
+            migrateSettings(from: old, to: UserDefaults.standard, keys: settingsKeys, marker: "migratedFromAppKepenk")
+        }
+        setupStatusItem()
+        controller.rebuildOverlays()
+        controller.sound.warmUp()
+        lockManager.restorePendingWallpapers()   // önceki çalışmada kilitliyken kapandıysa
+        lockManager.onUnlock = { [weak self] in self?.controller.open() }
+        controller.onClosed = { [weak self] in self?.shutterSettled() }
+        controller.onPhaseChange = { [weak self] in
+            guard let self else { return }
+            self.updateAwake()
+            if self.controller.phase == .open { self.updater.allowedStateChanged() }
+            if self.controller.phase != .closed {
+                self.lockManager.cancelPendingLock()
+                if self.noteWindow.isShown { self.noteWindow.dismiss() }
+            }
+        }
+        updateAwake()
+        // Sparkle ve sistem pencereleri uygulamanın dilini izlesin (ilk açılışta Türkçe).
+        if UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] == nil {
+            UserDefaults.standard.set([settings.language.rawValue], forKey: "AppleLanguages")
+        }
+        rebuildHandles()
+        _ = updater   // Sparkle'ı başlat (zamanlanmış denetim)
+        let dnc = DistributedNotificationCenter.default()
+        dnc.addObserver(forName: .init("com.apple.screensaver.didstart"), object: nil, queue: .main) { [weak self] _ in
+            self?.screenSaverRunning = true
+        }
+        dnc.addObserver(forName: .init("com.apple.screensaver.didstop"), object: nil, queue: .main) { [weak self] _ in
+            self?.screenSaverRunning = false
+            self?.updater.allowedStateChanged()
+        }
+        dnc.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
+            self?.updater.allowedStateChanged()
+        }
+
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
+
+        idleTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.checkIdle() }
+
+        if CommandLine.arguments.contains("--note-now") {   // deneme: iki parmakla çekme akışı, kilitlemez
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.controller.closeForNote(trial: true) }
+        }
+        if CommandLine.arguments.contains("--close-now") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.controller.close(trial: true) }
+        }
+    }
+
+    @objc private func screensChanged() {
+        lockManager.restorePendingWallpapers()
+        controller.rebuildOverlays()
+        rebuildHandles()
+    }
+
+    /// Kepenk oturdu. İki parmakla indirildiyse önce not yazılır, kilit ondan sonra.
+    private func shutterSettled() {
+        guard controller.awaitingNote else { return lockIfNeeded() }
+        noteWindow.show(overShutter: true, onDrop: { [weak self] note in
+            self?.controller.attachNote(note)
+            self?.lockIfNeeded()
+        }, onCancel: { [weak self] in
+            self?.controller.attachNote(nil)
+            self?.lockIfNeeded()
+        })
+    }
+
+    private func lockIfNeeded() {
+        guard settings.lockOnClose, !controller.isTrialRun, !lockManager.didInitiateLock else { return }
+        lockManager.lock(theme: settings.theme, note: controller.note) { [weak self] result in
+            guard let self, case .failed(let reason) = result, !self.warnedLockFailure else { return }
+            self.warnedLockFailure = true
+            let a = NSAlert()
+            a.messageText = L(.lockFailedTitle)
+            a.informativeText = L(.lockFailedBody, reason)
+            a.window.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
+            a.runModal()
+        }
+    }
+
+    private func rebuildHandles() {
+        handles.forEach { $0.orderOut(nil) }
+        handles = []
+        guard settings.showHandle else { return }
+        handles = NSScreen.screens.map { s in
+            let h = HandleWindow(screen: s, controller: controller)
+            h.orderFrontRegardless()
+            return h
+        }
+    }
+
+    /// Ekran koruyucu davranışı: belirli süre hiç girdi yoksa kepenk kendiliğinden iner.
+    private func checkIdle() {
+        guard let anyInput = CGEventType(rawValue: ~0) else { return }
+        let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        let onConsole = (session?["kCGSSessionOnConsoleKey"] as? Bool) ?? true
+        if shouldIdleClose(idleSeconds: idle, minutes: settings.idleMinutes, phase: controller.phase,
+                           displaySleepPrevented: { AwakeManager.othersPreventDisplaySleep() },
+                           keepAwake: settings.keepAwake, screenLocked: LockManager.isScreenLocked(),
+                           onConsole: onConsole) {
+            controller.close()
+        }
+    }
+
+    // MARK: - Menü çubuğu
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        menu.delegate = self
+        statusItem.button?.target = self
+        statusItem.button?.action = #selector(statusClicked)
+        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+    }
+
+    /// Sol tık: Uyanık Tut aç/kapa. Sağ tık ya da ⌥/⌃ tık: menü.
+    @objc private func statusClicked() {
+        let e = NSApp.currentEvent
+        if e?.type == .rightMouseUp || e?.modifierFlags.contains(.option) == true || e?.modifierFlags.contains(.control) == true {
+            statusItem.menu = menu
+            statusItem.button?.performClick(nil)
+            statusItem.menu = nil
+        } else {
+            toggleAwake()
+        }
+    }
+
+    @objc private func toggleAwake() {
+        settings.keepAwake.toggle()
+        updateAwake()
+    }
+
+    private func updateAwake() {
+        awake.apply(awakeAssertions(keepAwake: settings.keepAwake, awakeWhileClosed: settings.awakeWhileClosed,
+                                    phase: controller.phase))
+        statusItem?.button?.image = AwakeManager.statusIcon(awake: settings.keepAwake)
+        statusItem?.button?.toolTip = settings.keepAwake ? L(.statusTipOn)
+                                                         : L(.statusTipOff)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let aw = item(L(.keepAwake), #selector(toggleAwake))
+        aw.state = settings.keepAwake ? .on : .off
+        menu.addItem(aw)
+        menu.addItem(.separator())
+        menu.addItem(item(L(.closeShutter), #selector(closeNow)))
+        menu.addItem(item(L(.noteAndClose), #selector(noteAndClose)))
+        menu.addItem(.separator())
+        let prefs = item(L(.settings), #selector(openSettings))
+        prefs.keyEquivalent = ","
+        menu.addItem(prefs)
+        menu.addItem(item(L(.checkForUpdates), #selector(checkForUpdates)))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: L(.quit), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    }
+
+    private func item(_ title: String, _ action: Selector) -> NSMenuItem {
+        let it = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        it.target = self
+        return it
+    }
+
+    @objc private func closeNow() { controller.close() }
+    @objc private func noteAndClose() {
+        noteWindow.show { [weak self] note in
+            // Pencere kapanıp önceki uygulamaya dönülmeden kepenk insin diye kısa gecikme
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.controller.close(note: note) }
+        }
+    }
+    @objc private func checkForUpdates() { updater.checkNow() }
+    @objc private func openSettings() { settingsWindow.show() }
+}
