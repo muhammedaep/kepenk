@@ -106,7 +106,7 @@ step "Commit ve etiket"
 plutil -replace CFBundleShortVersionString -string "$VERSION" Info.plist
 plutil -replace CFBundleVersion -string "$BUILD" Info.plist
 git add Info.plist
-git commit -m "release: $VERSION"
+git diff --cached --quiet || git commit -m "release: $VERSION"   # sürüm zaten yazılıysa commit gerekmez
 git tag -a "v$VERSION" -m "Kepenk $VERSION"
 
 # 10. Taslak release ----------------------------------------------------------
