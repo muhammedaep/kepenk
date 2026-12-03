@@ -21,5 +21,6 @@ func stringsTests() {
     let f = DateFormatter(); f.locale = dateLocale(.en); f.dateFormat = dateFormat(.en)
     let en = f.string(from: d)
     expect(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].contains { en.contains($0) }, "İngilizce gün adı: \(en)")
+    expect(tr(.graffitiLimit, .en).contains("%ld") && tr(.graffitiEdit, .tr) == "Grafiti Düzenle…", "grafiti metinleri")
     expect(ThemeID.celik.name(.en) == "Steel" && ThemeID.celik.name(.tr) == "Çelik", "tema adları")
 }

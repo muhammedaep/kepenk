@@ -4,7 +4,9 @@ import UniformTypeIdentifiers
 
 /// Kullanıcının grafiti kolajı: kayıt, resim önbelleği, içe alma.
 final class GraffitiLibrary {
-    static let shared = GraffitiLibrary(store: GraffitiStore(dir: FileManager.default.homeDirectoryForCurrentUser
+    /// KEPENK_GRAFFITI_DIR: deneme için ayrı kolaj klasörü (kullanıcının kolajına dokunmaz).
+    static let shared = GraffitiLibrary(store: GraffitiStore(dir: ProcessInfo.processInfo.environment["KEPENK_GRAFFITI_DIR"]
+        .map { URL(fileURLWithPath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Kepenk/Graffiti")))
 
     let store: GraffitiStore

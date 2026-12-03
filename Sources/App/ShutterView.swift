@@ -5,8 +5,10 @@ import QuartzCore
 
 final class OverlayWindow: NSWindow {
     let shutterView: ShutterView
+    let screenFrame: NSRect
 
     init(screen: NSScreen, controller: ShutterController) {
+        screenFrame = screen.frame
         shutterView = ShutterView(frame: NSRect(origin: .zero, size: screen.frame.size), controller: controller)
         super.init(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         setFrame(screen.frame, display: false)
@@ -179,10 +181,20 @@ final class ShutterView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with e: NSEvent) {
+        if controller?.isGraffitiEditing == true { return }   // düzenleme yüzeyi olaylarını kendisi alır
         if e.clickCount >= 2 { controller?.open(); return }
         if let s = window?.screen { controller?.beginDrag(on: s) }
     }
-    override func mouseDragged(with e: NSEvent) { controller?.updateDrag() }
-    override func mouseUp(with e: NSEvent) { controller?.endDrag() }
-    override func keyDown(with e: NSEvent) { controller?.open() }
+    override func mouseDragged(with e: NSEvent) {
+        if controller?.isGraffitiEditing == true { return }
+        controller?.updateDrag()
+    }
+    override func mouseUp(with e: NSEvent) {
+        if controller?.isGraffitiEditing == true { return }
+        controller?.endDrag()
+    }
+    override func keyDown(with e: NSEvent) {
+        if controller?.isGraffitiEditing == true { return }
+        controller?.open()
+    }
 }

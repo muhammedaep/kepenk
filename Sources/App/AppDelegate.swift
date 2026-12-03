@@ -21,6 +21,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let menu = NSMenu()
     private var handles: [HandleWindow] = []
     private var idleTimer: Timer?
+    private lazy var graffitiEditor: GraffitiEditor = {
+        let e = GraffitiEditor(controller: controller, library: .shared)
+        e.onActiveChange = { [weak self, weak e] in
+            guard let self, let e else { return }
+            if e.isActive { self.handles.forEach { $0.orderOut(nil) } } else { self.rebuildHandles() }
+        }
+        return e
+    }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Paket kimliği app.kepenk.Kepenk → io.github.muhammedaep.kepenk: ayarları bir kez taşı.
@@ -69,6 +77,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if CommandLine.arguments.contains("--note-now") {   // deneme: iki parmakla çekme akışı, kilitlemez
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.controller.closeForNote(trial: true) }
         }
+        if CommandLine.arguments.contains("--graffiti-now") {   // deneme: düzenleme modu
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.graffitiEditor.begin() }
+        }
         if CommandLine.arguments.contains("--close-now") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.controller.close(trial: true) }
         }
@@ -82,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Kepenk oturdu. İki parmakla indirildiyse önce not yazılır, kilit ondan sonra.
     private func shutterSettled() {
+        if graffitiEditor.isActive { return graffitiEditor.shutterSettled() }   // kilit ve not yok
         guard controller.awaitingNote else { return lockIfNeeded() }
         noteWindow.show(overShutter: true, onDrop: { [weak self] note in
             self?.controller.attachNote(note)
@@ -108,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func rebuildHandles() {
         handles.forEach { $0.orderOut(nil) }
         handles = []
-        guard settings.showHandle else { return }
+        guard settings.showHandle, !graffitiEditor.isActive else { return }
         handles = NSScreen.screens.map { s in
             let h = HandleWindow(screen: s, controller: controller)
             h.orderFrontRegardless()
@@ -118,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Ekran koruyucu davranışı: belirli süre hiç girdi yoksa kepenk kendiliğinden iner.
     private func checkIdle() {
+        guard !graffitiEditor.isActive else { return }
         guard let anyInput = CGEventType(rawValue: ~0) else { return }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]

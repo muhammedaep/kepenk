@@ -27,6 +27,18 @@ final class ShutterController: NSObject {
     private(set) var note: String?
     /// İki parmakla indirildi: kepenk oturunca not penceresi açılacak, kilit nottan sonra.
     private(set) var awaitingNote = false
+    /// Grafiti düzenlemesi sürerken: kepenk yalnızca bu ekranda iner.
+    private(set) var graffitiFrame: NSRect?
+    var isGraffitiEditing: Bool { graffitiFrame != nil }
+    /// Düzenleme sırasında kepenk tamamen kalktı ya da ekranlar değişti.
+    var onGraffitiEnded: (() -> Void)?
+
+    /// Görünen kepenkler: düzenlemede yalnızca düzenlenen ekran.
+    private var activeOverlays: [OverlayWindow] {
+        guard let f = graffitiFrame else { return overlays }
+        return overlays.filter { $0.screenFrame == f }
+    }
+    var graffitiOverlay: OverlayWindow? { graffitiFrame == nil ? nil : activeOverlays.first }
 
     init(settings: Settings, sound: ShutterSound) {
         self.settings = settings
@@ -40,6 +52,11 @@ final class ShutterController: NSObject {
     // MARK: - Pencereler
 
     func rebuildOverlays() {
+        let interruptedEdit = isGraffitiEditing
+        if interruptedEdit {           // ekranlar değişti: düzenleme kaydedilmeden kapanır
+            graffitiFrame = nil
+            onGraffitiEnded?()
+        }
         let wasAnimating = link != nil
         stopLink()
         overlays.forEach { $0.orderOut(nil) }
@@ -58,6 +75,7 @@ final class ShutterController: NSObject {
             case .animate: startLink()
             case .nothing: break
             }
+            if interruptedEdit { open() }
         }
         render()
     }
@@ -103,7 +121,7 @@ final class ShutterController: NSObject {
         refreshClockIfNeeded()
         let front = NSWorkspace.shared.frontmostApplication
         if front != NSRunningApplication.current { previousApp = front }
-        overlays.forEach { $0.orderFrontRegardless() }
+        activeOverlays.forEach { $0.orderFrontRegardless() }
     }
 
     // MARK: - Sürükleme
@@ -132,6 +150,23 @@ final class ShutterController: NSObject {
     }
 
     // MARK: - Dış komutlar
+
+    /// Grafiti düzenlemesi: deneme olarak (kilitsiz) yalnızca verilen ekranda iner.
+    func closeForGraffiti(on screen: NSScreen) {
+        guard physics.phase == .open else { return }
+        graffitiFrame = screen.frame
+        isTrialRun = true
+        sound.wake()
+        if note != nil {
+            note = nil
+            let now = Date()
+            overlays.forEach { $0.shutterView.setText(settings.theme, showClock: settings.showClock, date: now, note: nil) }
+        }
+        physics.travel = Double(screen.frame.height) - ThemeArt.geo.boxHeight
+        showOverlays()
+        physics.requestClose()
+        startLink()
+    }
 
     func closeForNote(trial: Bool = false) {
         guard physics.phase == .open || physics.phase == .boxLeaving || physics.phase == .rising else { return }
@@ -255,7 +290,7 @@ final class ShutterController: NSObject {
 
     /// Kepenk yere değdi: fare girdisi açılır, sarsıntı sürerken başka bir şey yapılmaz.
     private func finishClosed() {
-        overlays.forEach {
+        activeOverlays.forEach {
             $0.ignoresMouseEvents = false
             $0.orderFrontRegardless()
         }
@@ -274,7 +309,7 @@ final class ShutterController: NSObject {
     /// Klavyeyle açılabilsin diye ana ekrandaki kepengi odaklar.
     private func focusOverlay() {
         NSApp.activate(ignoringOtherApps: true)
-        let key = overlays.first { $0.screen == NSScreen.main } ?? overlays.first
+        let key = graffitiOverlay ?? overlays.first { $0.screen == NSScreen.main } ?? overlays.first
         key?.makeKeyAndOrderFront(nil)
         if let key { key.makeFirstResponder(key.shutterView) }
     }
@@ -290,6 +325,10 @@ final class ShutterController: NSObject {
         previousApp = nil
         isTrialRun = false
         awaitingNote = false
+        if graffitiFrame != nil {
+            graffitiFrame = nil
+            onGraffitiEnded?()
+        }
         if note != nil {
             note = nil
             let now = Date()

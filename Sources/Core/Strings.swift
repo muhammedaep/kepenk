@@ -18,6 +18,10 @@ enum S: String, CaseIterable {
     case tryShutter, tryHint, loginFailTitle, loginFailBody, language, languageNote
     // Güncellemeler
     case updates, autoCheck, autoInstall, versionLabel, checkNow
+    // Grafiti
+    case graffitiEdit, graffitiSection, graffitiShow, graffitiEditButton, graffitiClearAll, graffitiClearConfirm
+    case graffitiAdd, graffitiDelete, graffitiCancel, graffitiDone, graffitiSaveChanges, graffitiSave, graffitiDiscard
+    case graffitiImportFailed, graffitiLimit, graffitiHint
     // Temalar
     case themeKrem, themeCelik, themeAntrasit
 }
@@ -77,6 +81,24 @@ private let table: [S: (tr: String, en: String)] = [
     .autoInstall: ("Güncellemeleri otomatik indir ve kur", "Automatically download and install updates"),
     .versionLabel: ("Sürüm %@ (%@)", "Version %@ (%@)"),
     .checkNow: ("Şimdi Kontrol Et", "Check Now"),
+
+    .graffitiEdit: ("Grafiti Düzenle…", "Edit Graffiti…"),
+    .graffitiSection: ("Grafiti", "Graffiti"),
+    .graffitiShow: ("Grafitileri göster", "Show graffiti"),
+    .graffitiEditButton: ("Düzenle…", "Edit…"),
+    .graffitiClearAll: ("Tümünü Sil", "Remove All"),
+    .graffitiClearConfirm: ("Bütün grafitiler silinsin mi?", "Remove all graffiti?"),
+    .graffitiAdd: ("+ Ekle", "+ Add"),
+    .graffitiDelete: ("Sil", "Delete"),
+    .graffitiCancel: ("Vazgeç", "Cancel"),
+    .graffitiDone: ("Bitti", "Done"),
+    .graffitiSaveChanges: ("Değişiklikler kaydedilsin mi?", "Save your changes?"),
+    .graffitiSave: ("Kaydet", "Save"),
+    .graffitiDiscard: ("Kaydetme", "Don't Save"),
+    .graffitiImportFailed: ("Şu dosyalar eklenemedi: %@", "These files couldn't be added: %@"),
+    .graffitiLimit: ("En fazla %ld grafiti eklenebilir.", "You can add up to %ld pieces."),
+    .graffitiHint: ("Sürükle: taşı · Köşe: büyüt · ⌥ köşe ya da iki parmak: döndür · ⌘Z: geri al",
+                    "Drag: move · Corner: resize · ⌥ corner or two fingers: rotate · ⌘Z: undo"),
 
     .themeKrem: ("Krem", "Cream"),
     .themeCelik: ("Çelik", "Steel"),
