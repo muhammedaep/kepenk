@@ -18,6 +18,7 @@ group("overlayRebuild", overlayRebuildTests)
 group("strings", stringsTests)
 group("updateGate", updateGateTests)
 group("graffiti", graffitiTests)
+group("graffitiStore", graffitiStoreTests)
 
 print("\(testGroups) test grubu, \(testFailures) hata")
 exit(testFailures == 0 ? 0 : 1)
