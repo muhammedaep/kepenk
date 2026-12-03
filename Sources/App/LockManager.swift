@@ -142,8 +142,11 @@ final class LockManager {
             }
 
             let s = screen.backingScaleFactor
+            let lib = GraffitiLibrary.shared
+            let paint = ThemeArt.paintSheet(lib.collage, lib: lib, theme: theme,
+                                            face: ThemeArt.faceSize(screen: screen.frame.size), scale: s)
             let img = ThemeArt.closedImage(theme, pixelSize: CGSize(width: screen.frame.width * s, height: screen.frame.height * s),
-                                           scale: s, note: note)
+                                           scale: s, note: note, graffiti: paint)
             let shutter = dir.appendingPathComponent("lock-\(id)-\(stamp).png")
             guard let png = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]),
                   (try? png.write(to: shutter)) != nil else { continue }

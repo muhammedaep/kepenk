@@ -229,7 +229,7 @@ enum ThemeArt {
 
     /// Tamamen inik kepengi `virtual` (pt) geometrisiyle çizip `output` boyutuna ölçekler.
     private static func composeClosed(_ t: ThemeID, virtual: CGSize, output: CGSize, scale: CGFloat,
-                                      date: Date?, showClock: Bool, note: String? = nil) -> CGImage {
+                                      date: Date?, showClock: Bool, note: String? = nil, graffiti: CGImage? = nil) -> CGImage {
         let k = output.width / virtual.width
         let innerScale = scale * k
         let W = virtual.width, H = virtual.height
@@ -250,8 +250,11 @@ enum ThemeArt {
                     ctx.fill(CGRect(x: rw, y: CGFloat(s.y), width: W - 2 * rw, height: CGFloat(geo.slatHeight)))
                 }
             }
-            ctx.draw(text, in: CGRect(origin: .zero, size: virtual))
             ctx.draw(bar, in: CGRect(x: 0, y: 0, width: W, height: CGFloat(geo.barHeight)))
+            if let graffiti {   // lamel ızgarasına hizalı boya tabakası: canlı kepenkteki dilimlerle aynı
+                ctx.draw(graffiti, in: CGRect(x: rw, y: 0, width: W - 2 * rw, height: H - CGFloat(geo.boxHeight)))
+            }
+            ctx.draw(text, in: CGRect(origin: .zero, size: virtual))
             let boxBottom = CGFloat(layout.boxBottomY)
             ctx.draw(rail, in: CGRect(x: 0, y: 0, width: rw, height: boxBottom))
             ctx.saveGState()
@@ -263,9 +266,10 @@ enum ThemeArt {
     }
 
     /// Kilit ekranı için: tamamen inik, saatsiz ve ipuçsuz.
-    static func closedImage(_ t: ThemeID, pixelSize: CGSize, scale: CGFloat, note: String? = nil) -> CGImage {
+    static func closedImage(_ t: ThemeID, pixelSize: CGSize, scale: CGFloat, note: String? = nil,
+                            graffiti: CGImage? = nil) -> CGImage {
         let pt = CGSize(width: pixelSize.width / scale, height: pixelSize.height / scale)
-        return composeClosed(t, virtual: pt, output: pt, scale: scale, date: nil, showClock: false, note: note)
+        return composeClosed(t, virtual: pt, output: pt, scale: scale, date: nil, showClock: false, note: note, graffiti: graffiti)
     }
 
     /// Ayarlar kartı önizlemesi (1440×900 sahnenin küçültülmüşü).

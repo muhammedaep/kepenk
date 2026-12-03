@@ -28,11 +28,15 @@ final class OverlayWindow: NSWindow {
 
 /// Her lamel ayrı bir katman; parlama ve gölge için üstünde iki ince katman var.
 private final class SlatLayer: CALayer {
+    let paint = CALayer()                    // grafiti dilimi: dokunun üstünde, parlama/gölgenin altında
     let glint = CALayer()
     let shade = CALayer()
 
     override init() {
         super.init()
+        paint.contentsGravity = .resize
+        paint.isHidden = true
+        addSublayer(paint)
         glint.backgroundColor = NSColor.white.cgColor
         shade.backgroundColor = NSColor.black.cgColor
         addSublayer(glint)
@@ -56,8 +60,10 @@ final class ShutterView: NSView {
     private let boxLayer = CALayer()
     private var slats: [SlatLayer] = []
     private var slatImage: CGImage?
+    private let barPaint = CALayer()
+    private var paintSheet: CGImage?
 
-    init(frame: NSRect, controller: ShutterController) {
+    init(frame: NSRect, controller: ShutterController?) {
         self.controller = controller
         super.init(frame: frame)
         layer = CALayer()
@@ -68,6 +74,9 @@ final class ShutterView: NSView {
         shadowLayer.endPoint = CGPoint(x: 0.5, y: 0)
         for l in [railL, railR, barLayer, boxLayer, textLayer] { l.contentsGravity = .resize }
         railR.transform = CATransform3DMakeScale(-1, 1, 1)
+        barPaint.contentsGravity = .resize
+        barPaint.isHidden = true
+        barLayer.addSublayer(barPaint)
         shutterClip.addSublayer(textLayer)
         [shadowLayer, shutterClip, barLayer, railL, railR, boxLayer].forEach { layer!.addSublayer($0) }
     }
@@ -95,6 +104,21 @@ final class ShutterView: NSView {
         textLayer.contents = ThemeArt.faceText(t, size: bounds.size, scale: scale, date: date, showClock: showClock, note: note)
     }
 
+    /// Grafiti boya tabakası (nil → grafiti yok). Her lamel kendi dilimini gösterir.
+    func setPaint(_ sheet: CGImage?) {
+        paintSheet = sheet
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for l in slats.map(\.paint) + [barPaint] {
+            l.contents = sheet
+            l.isHidden = sheet == nil
+            l.contentsScale = scale
+        }
+        CATransaction.commit()
+    }
+
+    private func cg(_ r: UnitRect) -> CGRect { CGRect(x: r.x, y: r.y, width: r.w, height: r.h) }
+
     // MARK: Yerleşimi uygula
 
     func apply(_ l: ShutterLayout) {
@@ -118,15 +142,20 @@ final class ShutterView: NSView {
             let s = SlatLayer()
             s.contents = slatImage
             s.contentsScale = scale
+            s.paint.contents = paintSheet
+            s.paint.isHidden = paintSheet == nil
             shutterClip.insertSublayer(s, at: UInt32(slats.count))
             slats.append(s)
         }
         let slatH = CGFloat(geo.slatHeight), innerW = W - 2 * rw
+        let faceH = Double(H) - geo.boxHeight
         for (i, s) in slats.enumerated() {
             guard i < l.slats.count else { s.isHidden = true; continue }
             let p = l.slats[i]
             s.isHidden = false
             s.frame = CGRect(x: 0, y: CGFloat(p.y), width: innerW, height: slatH)
+            s.paint.frame = CGRect(x: 0, y: 0, width: innerW, height: slatH)
+            s.paint.contentsRect = cg(slatSlice(index: i, faceHeight: faceH, geo: geo))
             s.glint.frame = CGRect(x: 0, y: slatH * 0.45, width: innerW, height: slatH * 0.3)
             s.glint.opacity = Float(p.glint)
             s.shade.frame = s.bounds
@@ -134,6 +163,8 @@ final class ShutterView: NSView {
         }
 
         barLayer.frame = CGRect(x: 0, y: barY, width: W, height: CGFloat(geo.barHeight))
+        barPaint.frame = CGRect(x: rw, y: 0, width: innerW, height: CGFloat(geo.barHeight))
+        barPaint.contentsRect = cg(barSlice(faceHeight: faceH, geo: geo))
         let railH = max(0, boxBottom - CGFloat(l.railBottomY))
         railL.frame = CGRect(x: 0, y: CGFloat(l.railBottomY), width: rw, height: railH)
         railR.frame = CGRect(x: W - rw, y: CGFloat(l.railBottomY), width: rw, height: railH)

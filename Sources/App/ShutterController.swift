@@ -34,6 +34,7 @@ final class ShutterController: NSObject {
         let h = NSScreen.main?.frame.height ?? 900
         physics = ShutterPhysics(travel: Double(h) - ThemeArt.geo.boxHeight)
         super.init()
+        GraffitiLibrary.shared.onChange = { [weak self] in self?.refreshPaint() }
     }
 
     // MARK: - Pencereler
@@ -65,6 +66,28 @@ final class ShutterController: NSObject {
         let now = Date()
         overlays.forEach { $0.shutterView.setTheme(settings.theme, showClock: settings.showClock, date: now, note: note) }
         renderedMinute = Self.minute(of: now)
+        refreshPaint()
+    }
+
+    private var paintGeneration = 0
+
+    /// Grafiti boya tabakasını her ekran için arka planda çizer. `collage` nil → kayıtlı kolaj.
+    /// `excluding`: düzenlemede sürüklenen parça (düz katman olarak ayrıca gösterilir).
+    func refreshPaint(_ collage: GraffitiCollage? = nil, excluding: UUID? = nil, done: (() -> Void)? = nil) {
+        paintGeneration += 1
+        let gen = paintGeneration
+        let lib = GraffitiLibrary.shared
+        let c = collage ?? lib.collage
+        let theme = settings.theme
+        let jobs = overlays.map { o in (o, ThemeArt.faceSize(screen: o.frame.size), o.backingScaleFactor) }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let sheets = jobs.map { ThemeArt.paintSheet(c, lib: lib, theme: theme, face: $0.1, scale: $0.2, excluding: excluding) }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, gen == self.paintGeneration else { return }
+                for (job, sheet) in zip(jobs, sheets) { job.0.shutterView.setPaint(sheet) }
+                done?()
+            }
+        }
     }
 
     private static func minute(of d: Date) -> Int { Int(d.timeIntervalSince1970 / 60) }
