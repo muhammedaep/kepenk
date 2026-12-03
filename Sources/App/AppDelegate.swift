@@ -10,7 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var settingsWindow = SettingsWindowController(settings: settings, controller: controller,
                                                                onHandleChange: { [weak self] in self?.rebuildHandles() },
                                                                onAwakeChange: { [weak self] in self?.updateAwake() },
-                                                               updater: updater)
+                                                               updater: updater,
+                                                               onGraffitiEdit: { [weak self] in self?.graffitiEditor.begin() })
     private var screenSaverRunning = false
     private lazy var updater = Updater(isAllowed: { [weak self] in
         guard let self else { return false }
@@ -186,6 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(item(L(.closeShutter), #selector(closeNow)))
         menu.addItem(item(L(.noteAndClose), #selector(noteAndClose)))
+        menu.addItem(item(L(.graffitiEdit), #selector(editGraffiti)))
         menu.addItem(.separator())
         let prefs = item(L(.settings), #selector(openSettings))
         prefs.keyEquivalent = ","
@@ -207,6 +209,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Pencere kapanıp önceki uygulamaya dönülmeden kepenk insin diye kısa gecikme
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self?.controller.close(note: note) }
         }
+    }
+    @objc private func editGraffiti() {
+        // Menü kapanıp imleç yerine otursun diye kısa gecikme
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.graffitiEditor.begin() }
     }
     @objc private func checkForUpdates() { updater.checkNow() }
     @objc private func openSettings() { settingsWindow.show() }

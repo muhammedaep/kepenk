@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## Unreleased
+
+- Grafiti kolajı: kepenge kendi PNG grafitilerini ekle; taşı, büyüt, döndür. Grafiti lamellere sprey boyayla yapılmış gibi oturur, inerken lamellerle bölünür ve kilit ekranında da görünür.
+
 ## 1.0.0
 
 İlk açık sürüm.

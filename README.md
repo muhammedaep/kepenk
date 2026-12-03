@@ -26,10 +26,17 @@ macOS için dükkân kepengi şeklinde bir ekran koruyucu ve kilit. Kepenk ayrı
   - Menü çubuğundaki garaj kapısı ikonuna sol tıkla. Mac uyumaz, ekran kararmaz; ikonda şimşek rozeti çıkar.
   - Kepenk inikken ve Mac kilitliyken de indirme, derleme ve render sürer.
   - Laptop kapağı kapanırsa, harici ekran yoksa macOS yine uyur.
+- **Grafiti:**
+  - Menüden "Grafiti Düzenle…"yi seç. Kepenk imlecin olduğu ekranda iner, Mac kilitlenmez.
+  - "+ Ekle" ile PNG (ya da JPEG, HEIC) seç ya da Finder'dan kepengin üstüne sürükle. Birden çok grafitiyle kolaj kurabilirsin.
+  - Sürükleyerek taşı, köşeden büyüt, ⌥ ile köşeden ya da trackpad'de iki parmakla döndür. ⌘Z geri alır, Delete siler.
+  - "Bitti" kaydeder. Grafiti lamellere boyanmış gibi oturur, kepenk inerken lamellerle bölünür ve kilit ekranında da görünür.
+  - Saydam PNG'ler en iyi sonucu verir. Dosyalar `~/Library/Application Support/Kepenk/Graffiti/` içine kopyalanır.
 - **Menüden:** İkona sağ tıkla ya da ⌥ ile tıkla. Menüde şunlar var:
   - Uyanık Tut
   - Kepengi İndir
   - Not Bırak ve İndir…
+  - Grafiti Düzenle…
   - Ayarlar… (⌘,)
   - Güncellemeleri Denetle…
 - **Kilit:** "Kepenk inince Mac'i kilitle" açıksa kepenk oturunca Mac kilitlenir ve kilit ekranında kepenk görünür. Touch ID ya da şifreyle açınca kepenk kendiliğinden kalkar.
@@ -45,6 +52,7 @@ macOS için dükkân kepengi şeklinde bir ekran koruyucu ve kilit. Kepenk ayrı
 - **Kepenk inikken Mac uyumasın:** Varsayılan olarak açık.
 - **Boşta kalınca indir:** Kapalı, 1, 2, 5, 10, 15 ya da 30 dakika.
 - **Ses seviyesi**, **saat**, **tutamak**, **girişte başlat**.
+- **Grafiti:** "Düzenle…", "Tümünü Sil" ve "Grafitileri göster".
 - **Güncellemeler:** Otomatik denetle, otomatik indir ve kur, "Şimdi Kontrol Et".
 - **"Kepengi Dene":** Seçili görünümle kepengi indirir; deneme sırasında Mac kilitlenmez.
 
@@ -75,6 +83,9 @@ Hata ayıklama argümanları:
 - `--render-previews <klasör>`: Tema resimlerini PNG olarak yazar.
 - `--render-icon <klasör>`: İkon setini yazar.
 - `--self-check`: Kilit işlevini Mac'i kilitlemeden dener.
+- `--graffiti-now`: Açılışta grafiti düzenleme modunu açar.
+- `--render-graffiti <klasör>`: Örnek bir grafitiyle kilit resmini ve lamel lamel kepengi PNG olarak yazar.
+- `KEPENK_GRAFFITI_DIR=<klasör>`: Denemede kendi kolajın yerine bu klasörü kullanır.
 
 ## Katkı
 
@@ -95,6 +106,7 @@ MIT. Bkz. [LICENSE](LICENSE).
   - Signed and notarized, with automatic updates.
 - **Lower it:** drag the small handle at the top of the screen down.
   - A two-finger pull lowers it and lets you tape a note to it.
+- **Graffiti:** choose "Edit Graffiti…" and add your own PNGs as a collage. They sit on the slats like spray paint and split with them as the shutter falls.
 - **Keep Awake:** click the menu bar icon. Right-click opens the menu.
 - **Language:** Turkish by default; choose English in Settings.
 - **Wallpaper:** To show the shutter on the lock screen, Kepenk temporarily swaps your desktop wallpaper and restores it on unlock. A backup is kept in `~/Library/Application Support/Kepenk/`.

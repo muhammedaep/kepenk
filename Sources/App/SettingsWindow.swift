@@ -8,18 +8,20 @@ final class SettingsWindowController: NSWindowController {
     private let onHandleChange: () -> Void
     private let onAwakeChange: () -> Void
     private let updater: Updater
+    private let onGraffitiEdit: () -> Void
     private var awakeBox: NSButton?
     private var themeButtons: [ThemeID: NSButton] = [:]
     private let idleOptions = [0, 1, 2, 5, 10, 15, 30]
 
     init(settings: Settings, controller: ShutterController, onHandleChange: @escaping () -> Void,
-         onAwakeChange: @escaping () -> Void, updater: Updater) {
+         onAwakeChange: @escaping () -> Void, updater: Updater, onGraffitiEdit: @escaping () -> Void) {
         self.settings = settings
         self.controller = controller
         self.onHandleChange = onHandleChange
         self.onAwakeChange = onAwakeChange
         self.updater = updater
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
+        self.onGraffitiEdit = onGraffitiEdit
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 710),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = L(.settingsTitle)
         w.isReleasedWhenClosed = false
@@ -102,6 +104,13 @@ final class SettingsWindowController: NSWindowController {
         let versionRow = NSStackView(views: [version, checkNow])
         versionRow.spacing = 12
 
+        let graffitiEdit = NSButton(title: L(.graffitiEditButton), target: self, action: #selector(graffitiEditPressed))
+        let graffitiClear = NSButton(title: L(.graffitiClearAll), target: self, action: #selector(graffitiClearPressed))
+        graffitiClear.isEnabled = !GraffitiLibrary.shared.collage.pieces.isEmpty
+        let graffitiRow = NSStackView(views: [graffitiEdit, graffitiClear])
+        graffitiRow.spacing = 10
+        let graffitiShow = checkbox(L(.graffitiShow), GraffitiLibrary.shared.isVisible, #selector(graffitiShowToggled(_:)))
+
         let grid = NSGridView(views: [
             [label(L(.appearance)), cards],
             [label(L(.language)), langRow],
@@ -113,6 +122,8 @@ final class SettingsWindowController: NSWindowController {
             [NSGridCell.emptyContentView, clock],
             [NSGridCell.emptyContentView, handle],
             [NSGridCell.emptyContentView, login],
+            [label(L(.graffitiSection)), graffitiRow],
+            [NSGridCell.emptyContentView, graffitiShow],
             [label(L(.updates)), autoCheck],
             [NSGridCell.emptyContentView, autoInstall],
             [NSGridCell.emptyContentView, versionRow],
@@ -231,6 +242,27 @@ final class SettingsWindowController: NSWindowController {
             a.informativeText = L(.loginFailBody, error.localizedDescription)
             a.beginSheetModal(for: window!)
         }
+    }
+
+    @objc private func graffitiEditPressed() {
+        window?.orderOut(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.onGraffitiEdit() }
+    }
+
+    @objc private func graffitiClearPressed() {
+        let a = NSAlert()
+        a.messageText = L(.graffitiClearConfirm)
+        a.addButton(withTitle: L(.graffitiClearAll))
+        a.addButton(withTitle: L(.cancel))
+        a.beginSheetModal(for: window!) { [weak self] r in
+            guard r == .alertFirstButtonReturn else { return }
+            GraffitiLibrary.shared.removeAll()
+            self?.rebuild()
+        }
+    }
+
+    @objc private func graffitiShowToggled(_ b: NSButton) {
+        GraffitiLibrary.shared.setVisible(b.state == .on)
     }
 
     @objc private func tryShutter() {
