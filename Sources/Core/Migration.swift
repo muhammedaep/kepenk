@@ -1,7 +1,7 @@
 import Foundation
 
 /// Ayarlardaki bütün anahtarlar (paket kimliği değişiminde taşınır).
-let settingsKeys = ["theme", "lockOnClose", "idleMinutes", "volume", "soundOn", "showClock",
+let settingsKeys = ["theme", "lockOnClose", "idleMinutes", "volume", "soundOn",
                     "showHandle", "keepAwake", "awakeWhileClosed", "language"]
 
 /// Ayar anahtarlarını eski alandan yenisine bir kez kopyalar. Hedefte olan anahtarın üzerine yazmaz.

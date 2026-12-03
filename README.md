@@ -51,7 +51,7 @@ macOS için dükkân kepengi şeklinde bir ekran koruyucu ve kilit. Kepenk ayrı
 - **Uyanık Tut:** Menü çubuğu ikonuna sol tıklamakla aynı.
 - **Kepenk inikken Mac uyumasın:** Varsayılan olarak açık.
 - **Boşta kalınca indir:** Kapalı, 1, 2, 5, 10, 15 ya da 30 dakika.
-- **Ses seviyesi**, **saat**, **tutamak**, **girişte başlat**.
+- **Ses seviyesi**, **tutamak**, **girişte başlat**.
 - **Grafiti:** "Düzenle…", "Tümünü Sil" ve "Grafitileri göster".
 - **Güncellemeler:** Otomatik denetle, otomatik indir ve kur, "Şimdi Kontrol Et".
 - **"Kepengi Dene":** Seçili görünümle kepengi indirir; deneme sırasında Mac kilitlenmez.

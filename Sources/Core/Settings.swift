@@ -32,11 +32,6 @@ final class Settings {
         set { store.set(max(0, min(1, newValue)), forKey: "volume") }
     }
 
-    var showClock: Bool {
-        get { store.object(forKey: "showClock") as? Bool ?? true }
-        set { store.set(newValue, forKey: "showClock") }
-    }
-
     var showHandle: Bool {
         get { store.object(forKey: "showHandle") as? Bool ?? true }
         set { store.set(newValue, forKey: "showHandle") }

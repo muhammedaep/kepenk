@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Grafiti kolajı: kepenge kendi PNG grafitilerini ekle; taşı, büyüt, döndür. Grafiti lamellere sprey boyayla yapılmış gibi oturur, inerken lamellerle bölünür ve kilit ekranında da görünür.
+- Kepenkteki saat ve tarih kaldırıldı; "Saati göster" ayarı da yok.
 
 ## 1.0.0
 

@@ -2,7 +2,7 @@ func settingsTests() {
     let s = Settings(store: MemoryStore())
     expect(s.theme == .krem && s.lockOnClose && s.idleMinutes == 5, "defaults")
     expectNear(s.volume, 0.55, tol: 1e-9, "default volume")
-    expect(s.showClock && s.showHandle, "default toggles")
+    expect(s.showHandle, "default toggles")
 
     let m = MemoryStore()
     m.set(false, forKey: "soundOn")

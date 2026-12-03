@@ -73,7 +73,13 @@ final class GraffitiLibrary {
     }
 
     /// Düzenlemeden vazgeçilince: oturumda içe alınan, kayıtta olmayan dosyaları siler.
-    func discardUnsaved() { store.removeOrphans(keeping: saved) }
+    func discardUnsaved() {
+        store.removeOrphans(keeping: saved)
+        let keep = Set(saved.pieces.map(\.file))
+        lock.lock()
+        cache = cache.filter { keep.contains($0.key) }
+        lock.unlock()
+    }
 
     func setVisible(_ v: Bool) {
         var c = saved

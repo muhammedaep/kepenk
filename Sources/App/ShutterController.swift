@@ -9,8 +9,6 @@ final class ShutterController: NSObject {
     private var overlays: [OverlayWindow] = []
     private var dragScreen: NSScreen?
     private var previousApp: NSRunningApplication?
-    private var renderedMinute = -1
-    private var clockTimer: Timer?
 
     private var link: AnyObject?          // CADisplayLink (macOS 14+) ya da Timer
     private var lastTick: CFTimeInterval = 0
@@ -81,9 +79,7 @@ final class ShutterController: NSObject {
     }
 
     func applyTheme() {
-        let now = Date()
-        overlays.forEach { $0.shutterView.setTheme(settings.theme, showClock: settings.showClock, date: now, note: note) }
-        renderedMinute = Self.minute(of: now)
+        overlays.forEach { $0.shutterView.setTheme(settings.theme, note: note) }
         refreshPaint()
     }
 
@@ -95,11 +91,12 @@ final class ShutterController: NSObject {
         paintGeneration += 1
         let gen = paintGeneration
         let lib = GraffitiLibrary.shared
+        // Düzenlemede boya tabakasını düzenleyici yönetir; dışarıdan gelen yenileme sürüklemeyi bozmasın.
+        if collage == nil && isGraffitiEditing { return }
         let c = collage ?? lib.collage
-        let theme = settings.theme
         let jobs = overlays.map { o in (o, ThemeArt.faceSize(screen: o.frame.size), o.backingScaleFactor) }
         DispatchQueue.global(qos: .userInitiated).async {
-            let sheets = jobs.map { ThemeArt.paintSheet(c, lib: lib, theme: theme, face: $0.1, scale: $0.2, excluding: excluding) }
+            let sheets = jobs.map { ThemeArt.paintSheet(c, lib: lib, face: $0.1, scale: $0.2, excluding: excluding) }
             DispatchQueue.main.async { [weak self] in
                 guard let self, gen == self.paintGeneration else { return }
                 for (job, sheet) in zip(jobs, sheets) { job.0.shutterView.setPaint(sheet) }
@@ -108,17 +105,7 @@ final class ShutterController: NSObject {
         }
     }
 
-    private static func minute(of d: Date) -> Int { Int(d.timeIntervalSince1970 / 60) }
-
-    private func refreshClockIfNeeded() {
-        let now = Date()
-        guard Self.minute(of: now) != renderedMinute else { return }
-        renderedMinute = Self.minute(of: now)
-        overlays.forEach { $0.shutterView.setText(settings.theme, showClock: settings.showClock, date: now, note: note) }
-    }
-
     private func showOverlays() {
-        refreshClockIfNeeded()
         let front = NSWorkspace.shared.frontmostApplication
         if front != NSRunningApplication.current { previousApp = front }
         activeOverlays.forEach { $0.orderFrontRegardless() }
@@ -159,8 +146,7 @@ final class ShutterController: NSObject {
         sound.wake()
         if note != nil {
             note = nil
-            let now = Date()
-            overlays.forEach { $0.shutterView.setText(settings.theme, showClock: settings.showClock, date: now, note: nil) }
+            overlays.forEach { $0.shutterView.setText(settings.theme, note: nil) }
         }
         physics.travel = Double(screen.frame.height) - ThemeArt.geo.boxHeight
         showOverlays()
@@ -183,8 +169,7 @@ final class ShutterController: NSObject {
         if debugFrames { NSLog("Kepenk not: %@", newNote.map { $0.debugDescription } ?? "nil") }
         guard physics.phase == .closed, newNote != note else { return }
         note = newNote
-        let now = Date()
-        overlays.forEach { $0.shutterView.setText(settings.theme, showClock: settings.showClock, date: now, note: newNote) }
+        overlays.forEach { $0.shutterView.setText(settings.theme, note: newNote) }
     }
 
     func close(trial: Bool = false, note: String? = nil) {
@@ -194,8 +179,7 @@ final class ShutterController: NSObject {
         let newNote = trial ? nil : note
         if newNote != self.note {
             self.note = newNote
-            let now = Date()
-            overlays.forEach { $0.shutterView.setText(settings.theme, showClock: settings.showClock, date: now, note: newNote) }
+            overlays.forEach { $0.shutterView.setText(settings.theme, note: newNote) }
         }
         if physics.phase == .open {
             physics.travel = Double(NSScreen.main?.frame.height ?? 900) - ThemeArt.geo.boxHeight
@@ -297,7 +281,6 @@ final class ShutterController: NSObject {
             $0.ignoresMouseEvents = false
             $0.orderFrontRegardless()
         }
-        startClock()
     }
 
     /// Sarsıntı bitti, kepenk hareketsiz. Pahalı işler (uygulamayı öne alma, kilit) burada,
@@ -319,7 +302,6 @@ final class ShutterController: NSObject {
 
     private func finishOpened() {
         sound.sleepSoon()
-        stopClock()
         overlays.forEach {
             $0.ignoresMouseEvents = true
             $0.orderOut(nil)
@@ -334,20 +316,8 @@ final class ShutterController: NSObject {
         }
         if note != nil {
             note = nil
-            let now = Date()
-            overlays.forEach { $0.shutterView.setText(settings.theme, showClock: settings.showClock, date: now, note: nil) }
+            overlays.forEach { $0.shutterView.setText(settings.theme, note: nil) }
         }
     }
 
-    private func startClock() {
-        stopClock()
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.refreshClockIfNeeded() }
-        RunLoop.main.add(t, forMode: .common)
-        clockTimer = t
-    }
-
-    private func stopClock() {
-        clockTimer?.invalidate()
-        clockTimer = nil
-    }
 }

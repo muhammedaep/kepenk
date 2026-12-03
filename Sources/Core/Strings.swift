@@ -14,7 +14,7 @@ enum S: String, CaseIterable {
     case noteTitle, cancel, noteHintMenu, noteHintOver, noteAttach, noteDrop, noteCounter
     // Ayarlar
     case settingsTitle, appearance, appearanceAX, lockOnClose, sleep, keepAwakeLong, awakeWhileClosed
-    case idleClose, idleOff, idleMinutes, sound, showClock, showHandle, launchAtLogin
+    case idleClose, idleOff, idleMinutes, sound, showHandle, launchAtLogin
     case tryShutter, tryHint, loginFailTitle, loginFailBody, language, languageNote
     // Güncellemeler
     case updates, autoCheck, autoInstall, versionLabel, checkNow
@@ -65,7 +65,6 @@ private let table: [S: (tr: String, en: String)] = [
     .idleOff: ("Kapalı", "Off"),
     .idleMinutes: ("%ld dakika", "%ld min"),
     .sound: ("Ses", "Sound"),
-    .showClock: ("Saati göster", "Show clock"),
     .showHandle: ("Üstteki tutamağı göster", "Show the handle at the top"),
     .launchAtLogin: ("Girişte başlat", "Open at login"),
     .tryShutter: ("Kepengi Dene", "Try the Shutter"),
@@ -109,11 +108,6 @@ func tr(_ key: S, _ lang: Lang) -> String {
     guard let e = table[key] else { return key.rawValue }
     return lang == .tr ? e.tr : e.en
 }
-
-func dateLocale(_ lang: Lang) -> Locale { Locale(identifier: lang == .tr ? "tr_TR" : "en_US") }
-
-/// Kepenkteki tarih satırı biçimi.
-func dateFormat(_ lang: Lang) -> String { lang == .tr ? "d MMMM EEEE" : "EEEE, MMMM d" }
 
 extension ThemeID {
     func name(_ lang: Lang) -> String {

@@ -89,7 +89,7 @@ final class ShutterView: NSView {
 
     // MARK: Tema ve yazı
 
-    func setTheme(_ t: ThemeID, showClock: Bool, date: Date = Date(), note: String? = nil) {
+    func setTheme(_ t: ThemeID, note: String? = nil) {
         let s = scale, W = bounds.width
         slatImage = ThemeArt.slatTexture(t, width: 8, scale: s)
         slats.forEach { $0.contents = slatImage }
@@ -98,12 +98,12 @@ final class ShutterView: NSView {
         let rail = ThemeArt.railImage(t, scale: s)
         railL.contents = rail
         railR.contents = rail
-        setText(t, showClock: showClock, date: date, note: note)
+        setText(t, note: note)
         [barLayer, boxLayer, railL, railR, textLayer].forEach { $0.contentsScale = s }
     }
 
-    func setText(_ t: ThemeID, showClock: Bool, date: Date, note: String? = nil) {
-        textLayer.contents = ThemeArt.faceText(t, size: bounds.size, scale: scale, date: date, showClock: showClock, note: note)
+    func setText(_ t: ThemeID, note: String? = nil) {
+        textLayer.contents = ThemeArt.faceText(t, size: bounds.size, scale: scale, note: note)
     }
 
     /// Grafiti boya tabakası (nil → grafiti yok). Her lamel kendi dilimini gösterir.

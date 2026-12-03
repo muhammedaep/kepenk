@@ -95,13 +95,13 @@ func renderGraffiti(to dir: String) {
     let w2 = Double(face.width) * 0.25
     c.pieces.append(fit.piece(second, from: PieceFrame(cx: Double(face.width) * 0.3, cy: Double(face.height) * 0.2,
                                                        w: w2, h: w2 * imported.aspect, rotation: 20 * .pi / 180)))
-    guard let sheet = ThemeArt.paintSheet(c, lib: lib, theme: .krem, face: face, scale: scale) else { print("boya yok"); return }
+    guard let sheet = ThemeArt.paintSheet(c, lib: lib, face: face, scale: scale) else { print("boya yok"); return }
     save(sheet, out.appendingPathComponent("graffiti-sheet.png"))
     save(ThemeArt.closedImage(.krem, pixelSize: CGSize(width: size.width * scale, height: size.height * scale), scale: scale,
                               graffiti: sheet), out.appendingPathComponent("graffiti-closed.png"))
 
     let view = ShutterView(frame: NSRect(origin: .zero, size: size), controller: nil)
-    view.setTheme(.krem, showClock: false)
+    view.setTheme(.krem)
     view.setPaint(sheet)
     for (name, layout) in [
         ("graffiti-slats.png", layoutShutter(progress: 1, velocity: 0, shake: 0, box: 1, resting: true, time: 0,

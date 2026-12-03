@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let old = UserDefaults(suiteName: legacyDefaultsDomain) {
             migrateSettings(from: old, to: UserDefaults.standard, keys: settingsKeys, marker: "migratedFromAppKepenk")
         }
+        UserDefaults.standard.removeObject(forKey: "showClock")   // saat kaldırıldı (1.1)
         setupStatusItem()
         controller.rebuildOverlays()
         controller.sound.warmUp()

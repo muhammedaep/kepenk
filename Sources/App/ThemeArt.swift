@@ -117,40 +117,11 @@ enum ThemeArt {
 
     // MARK: - Yazılar
 
-    /// Ekran boyutunda, kepengin alt kenarıyla birlikte hareket eden yazı katmanı.
-    /// date nil → saat ve tarih yok (kilit ekranı resmi).
-    static func faceText(_ t: ThemeID, size: CGSize, scale: CGFloat, date: Date?, showClock: Bool,
-                         note: String? = nil) -> CGImage {
-        let p = t.palette, W = size.width, H = size.height
-        let hasNote = note != nil
+    /// Ekran boyutunda, kepengin alt kenarıyla birlikte hareket eden not katmanı (not yoksa boş).
+    static func faceText(_ t: ThemeID, size: CGSize, scale: CGFloat, note: String? = nil) -> CGImage {
+        let W = size.width, H = size.height
         return bitmap(size: size, scale: scale) { _ in
             if let note { drawNote(note, center: NSPoint(x: W / 2, y: H * 0.56), height: H * 0.34) }
-            guard let date else { return }
-
-            let light = p.clock.luminance > 0.5
-            let emboss = NSShadow()
-            emboss.shadowColor = light ? NSColor.black.withAlphaComponent(0.4) : NSColor.white.withAlphaComponent(0.35)
-            emboss.shadowOffset = NSSize(width: 0, height: -1.5)
-
-            if showClock {
-                let tf = DateFormatter()
-                let lang = appLanguage
-                tf.locale = dateLocale(lang)
-                tf.dateFormat = "HH:mm"
-                let clockY = hasNote ? H * 0.31 : H * 0.52
-                let sizeK: CGFloat = hasNote ? 0.6 : 1
-                drawCentered(tf.string(from: date), [
-                    .font: NSFont.monospacedDigitSystemFont(ofSize: H * 0.11 * sizeK, weight: .ultraLight),
-                    .foregroundColor: p.clock.ns, .shadow: emboss,
-                ], at: NSPoint(x: W / 2, y: clockY))
-                tf.dateFormat = dateFormat(lang)
-                drawCentered(tf.string(from: date).uppercased(with: dateLocale(lang)), [
-                    .font: NSFont.systemFont(ofSize: max(13, H * 0.02), weight: .medium),
-                    .foregroundColor: p.clock.ns.withAlphaComponent(CGFloat(p.clock.a) * 0.8),
-                    .shadow: emboss, .kern: 3,
-                ], at: NSPoint(x: W / 2, y: clockY - H * 0.085 * sizeK))
-            }
-
         }
     }
 
@@ -214,22 +185,11 @@ enum ThemeArt {
         ctx.restoreGState()
     }
 
-    private static func drawCentered(_ s: String, _ attrs: [NSAttributedString.Key: Any], at p: NSPoint, rotation: CGFloat = 0) {
-        let str = NSAttributedString(string: s, attributes: attrs)
-        let sz = str.size()
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        ctx.saveGState()
-        ctx.translateBy(x: p.x, y: p.y)
-        ctx.rotate(by: rotation * .pi / 180)
-        str.draw(at: NSPoint(x: -sz.width / 2, y: -sz.height / 2))
-        ctx.restoreGState()
-    }
-
     // MARK: - Bütün kepenk (kilit ekranı, önizleme)
 
     /// Tamamen inik kepengi `virtual` (pt) geometrisiyle çizip `output` boyutuna ölçekler.
     private static func composeClosed(_ t: ThemeID, virtual: CGSize, output: CGSize, scale: CGFloat,
-                                      date: Date?, showClock: Bool, note: String? = nil, graffiti: CGImage? = nil) -> CGImage {
+                                      note: String? = nil, graffiti: CGImage? = nil) -> CGImage {
         let k = output.width / virtual.width
         let innerScale = scale * k
         let W = virtual.width, H = virtual.height
@@ -237,7 +197,7 @@ enum ThemeArt {
         let bar = barImage(t, width: W, scale: innerScale)
         let box = boxImage(t, width: W, scale: innerScale)
         let rail = railImage(t, scale: innerScale)
-        let text = faceText(t, size: virtual, scale: innerScale, date: date, showClock: showClock, note: note)
+        let text = faceText(t, size: virtual, scale: innerScale, note: note)
         let layout = layoutShutter(progress: 1, velocity: 0, shake: 0, box: 1, resting: true, time: 0, screenHeight: Double(H))
 
         return bitmap(size: output, scale: scale) { ctx in
@@ -265,18 +225,16 @@ enum ThemeArt {
         }
     }
 
-    /// Kilit ekranı için: tamamen inik, saatsiz ve ipuçsuz.
+    /// Kilit ekranı için: tamamen inik.
     static func closedImage(_ t: ThemeID, pixelSize: CGSize, scale: CGFloat, note: String? = nil,
                             graffiti: CGImage? = nil) -> CGImage {
         let pt = CGSize(width: pixelSize.width / scale, height: pixelSize.height / scale)
-        return composeClosed(t, virtual: pt, output: pt, scale: scale, date: nil, showClock: false, note: note, graffiti: graffiti)
+        return composeClosed(t, virtual: pt, output: pt, scale: scale, note: note, graffiti: graffiti)
     }
 
     /// Ayarlar kartı önizlemesi (1440×900 sahnenin küçültülmüşü).
     static func preview(_ t: ThemeID, size: CGSize, scale: CGFloat = 2) -> CGImage {
         let virtual = CGSize(width: 1440, height: 1440 * size.height / size.width)
-        var c = DateComponents(); c.hour = 18; c.minute = 30; c.year = 2026; c.month = 11; c.day = 23
-        let sample = Calendar(identifier: .gregorian).date(from: c)
-        return composeClosed(t, virtual: virtual, output: size, scale: scale, date: sample, showClock: true)
+        return composeClosed(t, virtual: virtual, output: size, scale: scale)
     }
 }

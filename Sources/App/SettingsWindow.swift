@@ -21,7 +21,7 @@ final class SettingsWindowController: NSWindowController {
         self.onAwakeChange = onAwakeChange
         self.updater = updater
         self.onGraffitiEdit = onGraffitiEdit
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 710),
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 680),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.title = L(.settingsTitle)
         w.isReleasedWhenClosed = false
@@ -79,7 +79,6 @@ final class SettingsWindowController: NSWindowController {
         awakeBox = awake
         let awakeClosed = checkbox(L(.awakeWhileClosed), settings.awakeWhileClosed, #selector(awakeClosedToggled(_:)))
 
-        let clock = checkbox(L(.showClock), settings.showClock, #selector(clockToggled(_:)))
         let handle = checkbox(L(.showHandle), settings.showHandle, #selector(handleToggled(_:)))
         let login = checkbox(L(.launchAtLogin), SMAppService.mainApp.status == .enabled, #selector(loginToggled(_:)))
 
@@ -119,7 +118,6 @@ final class SettingsWindowController: NSWindowController {
             [NSGridCell.emptyContentView, awakeClosed],
             [label(L(.idleClose)), idle],
             [label(L(.sound)), volume],
-            [NSGridCell.emptyContentView, clock],
             [NSGridCell.emptyContentView, handle],
             [NSGridCell.emptyContentView, login],
             [label(L(.graffitiSection)), graffitiRow],
@@ -196,7 +194,6 @@ final class SettingsWindowController: NSWindowController {
         settings.language = lang
         // Sparkle kendi pencerelerinin dilini AppleLanguages'tan seçer (yeniden açılışta).
         UserDefaults.standard.set([lang.rawValue], forKey: "AppleLanguages")
-        controller.applyTheme()   // kepenkteki tarih
         rebuild()
     }
 
@@ -220,11 +217,6 @@ final class SettingsWindowController: NSWindowController {
     @objc private func lockToggled(_ sender: NSButton) { settings.lockOnClose = sender.state == .on }
     @objc private func idlePicked(_ sender: NSPopUpButton) { settings.idleMinutes = idleOptions[sender.indexOfSelectedItem] }
     @objc private func volumeChanged(_ sender: NSSlider) { settings.volume = sender.doubleValue }
-
-    @objc private func clockToggled(_ sender: NSButton) {
-        settings.showClock = sender.state == .on
-        controller.applyTheme()
-    }
 
     @objc private func handleToggled(_ sender: NSButton) {
         settings.showHandle = sender.state == .on

@@ -5,7 +5,7 @@ extension ThemeArt {
     /// lamel ortası açık, eklemlere doğru koyu; eklemde (üst 2 pt) boya %35 saydam; hafif sprey grenı.
     /// Kapalı kepenkte lameller sabit 30 pt aralıkla durduğundan kabartma bu ızgaraya hizalıdır.
     /// Ana iş parçacığı dışında çağrılabilir. Boş ya da gizli kolajda nil.
-    static func paintSheet(_ c: GraffitiCollage, lib: GraffitiLibrary, theme: ThemeID,
+    static func paintSheet(_ c: GraffitiCollage, lib: GraffitiLibrary,
                            face: CGSize, scale: CGFloat, excluding: UUID? = nil) -> CGImage? {
         let pieces = c.pieces.filter { $0.id != excluding }
         guard c.visible, !pieces.isEmpty, face.width > 0, face.height > 0 else { return nil }

@@ -143,7 +143,7 @@ final class LockManager {
 
             let s = screen.backingScaleFactor
             let lib = GraffitiLibrary.shared
-            let paint = ThemeArt.paintSheet(lib.collage, lib: lib, theme: theme,
+            let paint = ThemeArt.paintSheet(lib.collage, lib: lib,
                                             face: ThemeArt.faceSize(screen: screen.frame.size), scale: s)
             let img = ThemeArt.closedImage(theme, pixelSize: CGSize(width: screen.frame.width * s, height: screen.frame.height * s),
                                            scale: s, note: note, graffiti: paint)
