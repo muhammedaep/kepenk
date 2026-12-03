@@ -26,13 +26,18 @@ final class GraffitiEditView: NSView {
     private var mode = Mode.none
     private var gestureStart: PieceFrame?
     private var gestureAngle = 0.0
+    private var interactionBefore: GraffitiCollage?   // etkileşim başındaki hâl (geri alma için)
+    private var interactionTouched = false             // gerçekten bir şey değişti mi
+
+    /// Oturum bitti (Bitti, Vazgeç, kesinti): gecikmeli işler artık bir şey yapmaz.
+    private var isLive: Bool { window != nil && onFinish != nil }
 
     init(frame: NSRect, library: GraffitiLibrary, controller: ShutterController) {
         self.library = library
         self.controller = controller
         let face = ThemeArt.faceSize(screen: frame.size)
         faceW = Double(face.width); faceH = Double(face.height)
-        collage = library.collage
+        collage = library.collage.forEditing
         super.init(frame: frame)
         wantsLayer = true
         layer = CALayer()
@@ -116,6 +121,7 @@ final class GraffitiEditView: NSView {
 
     private func setSelected(_ f: PieceFrame) {
         guard let i = selectedIndex else { return }
+        touchInteraction()
         let c = clamped(f, faceWidth: faceW, faceHeight: faceH)
         collage.pieces[i] = fit.piece(collage.pieces[i], from: c)
         changed = true
@@ -153,17 +159,28 @@ final class GraffitiEditView: NSView {
         CATransaction.commit()
     }
 
-    /// Etkileşim başlar: parça boya tabakasından çıkar, düz katman olarak izler.
-    private func beginInteraction() {
-        record()
-        dragLayer.isHidden = false
+    /// Etkileşim başlar. `before`: öne almadan önceki hâl.
+    private func beginInteraction(before: GraffitiCollage) {
+        interactionBefore = before
+        interactionTouched = false
         updateChrome()
+    }
+
+    /// İlk gerçek değişiklikte: parça boya tabakasından çıkar, düz katman olarak izler.
+    private func touchInteraction() {
+        guard interactionBefore != nil, !interactionTouched else { return }
+        interactionTouched = true
+        dragLayer.isHidden = false
         controller?.refreshPaint(collage, excluding: selectedID)
     }
 
-    /// Etkileşim biter: boya tabakası yeniden işlenir, sonra düz katman kalkar.
+    /// Etkileşim biter: değişiklik varsa geçmişe eklenir ve boya tabakası yeniden işlenir.
     private func endInteraction() {
         mode = .none
+        guard let before = interactionBefore else { return }
+        interactionBefore = nil
+        history.record(before: before, after: collage)
+        guard before != collage else { return }
         controller?.refreshPaint(collage) { [weak self] in
             self?.dragLayer.isHidden = true
             self?.updateChrome()
@@ -183,7 +200,7 @@ final class GraffitiEditView: NSView {
         let p = facePoint(e)
         if let f = frameOfSelected(), let k = hitCorner(f, x: p.x, y: p.y, radius: 12) {
             mode = e.modifierFlags.contains(.option) ? .rotate(start: f, angle0: atan2(p.y - f.cy, p.x - f.cx)) : .resize(k)
-            beginInteraction()
+            beginInteraction(before: collage)
             return
         }
         guard let i = hitPiece(collage, fit: fit, x: p.x, y: p.y) else {
@@ -192,11 +209,12 @@ final class GraffitiEditView: NSView {
             return
         }
         selectedID = collage.pieces[i].id
+        let before = collage
         let wasTop = i == collage.pieces.count - 1
         if !wasTop { collage = bringToFront(collage, index: i); changed = true }
         let f = fit.frame(of: collage.pieces[collage.pieces.count - 1])
         mode = .move(dx: f.cx - p.x, dy: f.cy - p.y)
-        beginInteraction()
+        beginInteraction(before: before)
     }
 
     override func mouseDragged(with e: NSEvent) {
@@ -228,7 +246,7 @@ final class GraffitiEditView: NSView {
         if e.phase == .began || gestureStart == nil {
             gestureStart = f
             gestureAngle = 0
-            beginInteraction()
+            beginInteraction(before: collage)
         }
         gestureAngle += Double(e.rotation) * .pi / 180
         if let s = gestureStart {
@@ -279,13 +297,13 @@ final class GraffitiEditView: NSView {
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.image]
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
-        guard panel.runModal() == .OK else { return }
+        guard panel.runModal() == .OK, isLive else { return }
         add(panel.urls, at: nil)
     }
 
     /// Dosyaları içe alır. `point` verilirse (bırakma) parçalar oraya, yoksa ortaya dizilir.
     private func add(_ urls: [URL], at point: (x: Double, y: Double)?) {
-        guard !urls.isEmpty else { return }
+        guard !urls.isEmpty, isLive else { return }   // panel açıkken oturum bittiyse içe alma
         var failed: [String] = []
         var limitHit = false
         var added: [(file: String, aspect: Double)] = []

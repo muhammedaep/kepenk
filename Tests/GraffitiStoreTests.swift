@@ -59,5 +59,16 @@ func graffitiStoreTests() {
     small.push(h1); small.push(h2); small.push(h3)
     expect(small.undo() == h3 && small.undo() == h2 && small.undo() == nil, "sınır 2")
 
+    // Değişmeyen etkileşim geçmişe adım eklemez (düz tıklama ⌘Z'yi boşa harcamasın)
+    var lazy = GraffitiHistory()
+    lazy.record(before: h1, after: h1)
+    expect(!lazy.canUndo, "değişiklik yoksa adım yok")
+    lazy.record(before: h1, after: h2)
+    expect(lazy.undo() == h1 && !lazy.canUndo, "değişiklik varsa önceki hâl geri gelir")
+
+    // Düzenlemede gizli kolaj da görünür olur
+    var hidden = sample(["a.png"]); hidden.visible = false
+    expect(hidden.forEditing.visible && hidden.forEditing.pieces == hidden.pieces, "düzenleme kopyası görünür")
+
     for d in [d0, d1, d2, d3] { try? fm.removeItem(at: d) }
 }

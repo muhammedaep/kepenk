@@ -76,4 +76,9 @@ struct GraffitiHistory {
     }
 
     mutating func undo() -> GraffitiCollage? { stack.popLast() }
+
+    /// Bir etkileşimin sonunda: yalnızca bir şey değiştiyse önceki hâli geçmişe ekler.
+    mutating func record(before: GraffitiCollage, after: GraffitiCollage) {
+        if before != after { push(before) }
+    }
 }

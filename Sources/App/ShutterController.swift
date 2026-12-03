@@ -168,6 +168,9 @@ final class ShutterController: NSObject {
         startLink()
     }
 
+    /// Düzenleme bitti (Bitti/Vazgeç): kepenk kalkarken gelen bir indirme isteği normal akışla işlensin.
+    func endGraffitiEdit() { graffitiFrame = nil }
+
     func closeForNote(trial: Bool = false) {
         guard physics.phase == .open || physics.phase == .boxLeaving || physics.phase == .rising else { return }
         awaitingNote = true

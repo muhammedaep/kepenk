@@ -18,6 +18,13 @@ struct GraffitiCollage: Codable, Equatable {
     var refAspect: Double   // düzenlenen ekranın yüz oranı (yükseklik / genişlik)
 
     static let empty = GraffitiCollage(pieces: [], visible: true, refAspect: 0.625)
+
+    /// Düzenlerken kolaj her zaman görünür; Bitti görünürlüğü açar.
+    var forEditing: GraffitiCollage {
+        var c = self
+        c.visible = true
+        return c
+    }
 }
 
 /// Bir parçanın yüz üzerindeki yeri, nokta (pt) cinsinden; y alttan.

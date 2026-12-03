@@ -46,12 +46,11 @@ final class GraffitiEditor {
         guard isActive else { return }
         if save, let v = view {
             library.commit(v.collageToSave)
-        } else {
-            controller.refreshPaint()          // kayıtlı kolaja dön
         }
         view?.onFinish = nil
-        view?.removeFromSuperview()
-        view = nil
+        // Durum hemen temizlenir: kalkış sırasında "İndir" denirse normal (kilitli) iniş olur.
+        controller.endGraffitiEdit()
+        teardown()
         controller.open()
     }
 
