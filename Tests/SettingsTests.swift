@@ -3,6 +3,9 @@ func settingsTests() {
     expect(s.theme == .krem && s.lockOnClose && s.idleMinutes == 5, "defaults")
     expectNear(s.volume, 0.55, tol: 1e-9, "default volume")
     expect(s.showHandle, "default toggles")
+    expect(s.lastSeenVersion == nil, "son görülen sürüm başta yok")
+    let v = MemoryStore(); Settings(store: v).lastSeenVersion = "1.1.0"
+    expect(Settings(store: v).lastSeenVersion == "1.1.0", "son görülen sürüm kalıcı")
 
     let m = MemoryStore()
     m.set(false, forKey: "soundOn")

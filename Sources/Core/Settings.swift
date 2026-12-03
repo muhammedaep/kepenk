@@ -49,6 +49,12 @@ final class Settings {
         set { store.set(newValue, forKey: "awakeWhileClosed") }
     }
 
+    /// "Yenilikler" penceresinin en son gösterildiği (ya da ilk kurulumdaki) sürüm.
+    var lastSeenVersion: String? {
+        get { store.object(forKey: "lastSeenVersion") as? String }
+        set { store.set(newValue, forKey: "lastSeenVersion") }
+    }
+
     /// Arayüz dili; Türkçe ana dil.
     var language: Lang {
         get { (store.object(forKey: "language") as? String).flatMap(Lang.init(rawValue:)) ?? .tr }

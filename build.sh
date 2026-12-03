@@ -43,6 +43,7 @@ fi
 cp Info.plist "$APP/Contents/Info.plist"
 mkdir -p "$APP/Contents/Resources/tr.lproj" "$APP/Contents/Resources/en.lproj"   # Sparkle dil seçimi için
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp CHANGELOG.md "$APP/Contents/Resources/"   # "Yenilikler" penceresi
 ditto vendor/Sparkle/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 codesign --force --sign - "$APP/Contents/Frameworks/Sparkle.framework" >/dev/null 2>&1
 codesign --force --sign - "$APP" >/dev/null

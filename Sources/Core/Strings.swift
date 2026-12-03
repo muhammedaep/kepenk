@@ -22,6 +22,8 @@ enum S: String, CaseIterable {
     case graffitiEdit, graffitiSection, graffitiShow, graffitiEditButton, graffitiClearAll, graffitiClearConfirm
     case graffitiAdd, graffitiDelete, graffitiCancel, graffitiDone, graffitiSaveChanges, graffitiSave, graffitiDiscard
     case graffitiImportFailed, graffitiLimit, graffitiHint
+    // Yenilikler
+    case whatsNew, whatsNewTitle, ok
     // Temalar
     case themeKrem, themeCelik, themeAntrasit
 }
@@ -98,6 +100,10 @@ private let table: [S: (tr: String, en: String)] = [
     .graffitiLimit: ("En fazla %ld grafiti eklenebilir.", "You can add up to %ld pieces."),
     .graffitiHint: ("Sürükle: taşı · Köşe: büyüt (⌥: merkezden) · ⌘ köşe ya da iki parmak: döndür · ⌘Z: geri al",
                     "Drag: move · Corner: resize (⌥: from center) · ⌘ corner or two fingers: rotate · ⌘Z: undo"),
+
+    .whatsNew: ("Yenilikler…", "What's New…"),
+    .whatsNewTitle: ("Kepenk %@ ile gelen yenilikler", "What's new in Kepenk %@"),
+    .ok: ("Tamam", "OK"),
 
     .themeKrem: ("Krem", "Cream"),
     .themeCelik: ("Çelik", "Steel"),

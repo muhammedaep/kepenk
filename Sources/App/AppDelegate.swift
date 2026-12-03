@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let menu = NSMenu()
     private var handles: [HandleWindow] = []
     private var idleTimer: Timer?
+    private let whatsNew = WhatsNewWindow()
+    private var whatsNewPending = false
     private lazy var graffitiEditor: GraffitiEditor = {
         let e = GraffitiEditor(controller: controller, library: .shared)
         e.onActiveChange = { [weak self, weak e] in
@@ -32,6 +34,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Daha önce açıldı mı? (1.0.0 ilk açılışta AppleLanguages yazıyordu; eski paket kimliğinde de ayar olabilir.)
+        let ownDomain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        let legacyDomain = UserDefaults.standard.persistentDomain(forName: legacyDefaultsDomain) ?? [:]
+        let priorLaunch = !ownDomain.isEmpty || !legacyDomain.isEmpty
         // Paket kimliği app.kepenk.Kepenk → io.github.muhammedaep.kepenk: ayarları bir kez taşı.
         if let old = UserDefaults(suiteName: legacyDefaultsDomain) {
             migrateSettings(from: old, to: UserDefaults.standard, keys: settingsKeys, marker: "migratedFromAppKepenk")
@@ -46,7 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.onPhaseChange = { [weak self] in
             guard let self else { return }
             self.updateAwake()
-            if self.controller.phase == .open { self.updater.allowedStateChanged() }
+            if self.controller.phase == .open {
+                self.updater.allowedStateChanged()
+                self.showWhatsNewIfPending()
+            }
             if self.controller.phase != .closed {
                 self.lockManager.cancelPendingLock()
                 if self.noteWindow.isShown { self.noteWindow.dismiss() }
@@ -58,6 +67,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             UserDefaults.standard.set([settings.language.rawValue], forKey: "AppleLanguages")
         }
         rebuildHandles()
+        let current = WhatsNewWindow.currentVersion
+        if shouldShowWhatsNew(lastSeen: settings.lastSeenVersion, current: current, priorLaunch: priorLaunch) {
+            whatsNewPending = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.showWhatsNewIfPending() }
+        } else if settings.lastSeenVersion == nil {
+            settings.lastSeenVersion = current        // ilk kurulum: yenilik yok
+        }
         _ = updater   // Sparkle'ı başlat (zamanlanmış denetim)
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init("com.apple.screensaver.didstart"), object: nil, queue: .main) { [weak self] _ in
@@ -69,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         dnc.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
             self?.updater.allowedStateChanged()
+            self?.showWhatsNewIfPending()
         }
 
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
@@ -85,6 +102,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if CommandLine.arguments.contains("--close-now") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.controller.close(trial: true) }
         }
+    }
+
+    /// Güncellemeden sonra bir kez: kepenk açık ve ekran kilitsizken.
+    private func showWhatsNewIfPending() {
+        guard whatsNewPending, controller.phase == .open, !LockManager.isScreenLocked(),
+              !graffitiEditor.isActive, !noteWindow.isShown else { return }
+        whatsNewPending = false
+        settings.lastSeenVersion = WhatsNewWindow.currentVersion
+        whatsNew.show(lang: settings.language)
     }
 
     @objc private func screensChanged() {
@@ -194,6 +220,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         prefs.keyEquivalent = ","
         menu.addItem(prefs)
         menu.addItem(item(L(.checkForUpdates), #selector(checkForUpdates)))
+        if !WhatsNewWindow.items(lang: settings.language).isEmpty {
+            menu.addItem(item(L(.whatsNew), #selector(showWhatsNew)))
+        }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: L(.quit), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
@@ -215,6 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Menü kapanıp imleç yerine otursun diye kısa gecikme
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.graffitiEditor.begin() }
     }
+    @objc private func showWhatsNew() { whatsNew.show(lang: settings.language) }
     @objc private func checkForUpdates() { updater.checkNow() }
     @objc private func openSettings() { settingsWindow.show() }
 }

@@ -15,6 +15,7 @@ func stringsTests() {
         let count = { (s: String) in s.components(separatedBy: "%").count - 1 }
         expect(count(tr(k, .tr)) == count(tr(k, .en)), "\(k) yer tutucu sayısı eşit")
     }
+    expect(tr(.whatsNewTitle, .en).contains("%@") && tr(.whatsNew, .tr) == "Yenilikler…", "yenilikler metinleri")
     expect(tr(.graffitiLimit, .en).contains("%ld") && tr(.graffitiEdit, .tr) == "Grafiti Düzenle…", "grafiti metinleri")
     expect(ThemeID.celik.name(.en) == "Steel" && ThemeID.celik.name(.tr) == "Çelik", "tema adları")
 }

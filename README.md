@@ -39,6 +39,7 @@ macOS için dükkân kepengi şeklinde bir ekran koruyucu ve kilit. Kepenk ayrı
   - Grafiti Düzenle…
   - Ayarlar… (⌘,)
   - Güncellemeleri Denetle…
+  - Yenilikler… (güncellemeden sonraki ilk açılışta da bir kez kendiliğinden açılır)
 - **Kilit:** "Kepenk inince Mac'i kilitle" açıksa kepenk oturunca Mac kilitlenir ve kilit ekranında kepenk görünür. Touch ID ya da şifreyle açınca kepenk kendiliğinden kalkar.
 - **Açmak (kilit kapalıysa):** Kepengi yukarı çek, çift tıkla ya da bir tuşa bas.
 - **Ekran koruyucu:** Ayarlanan süre boyunca hiç girdi olmazsa kepenk kendiliğinden iner. Uyanık Tut açıkken, video oynarken ya da görüşme sırasında inmez.
@@ -76,6 +77,8 @@ Yalnızca Xcode Command Line Tools gerekir.
 ./build.sh --universal        # Apple Silicon + Intel
 ./release.sh X.Y.Z --local    # imzalı DMG (yalnızca bakımcı)
 ```
+
+Yeni sürüm notları `CHANGELOG.md` içinde `## X.Y.Z` başlığının altına Türkçe maddeler, `### English` alt başlığına İngilizce maddeler olarak yazılır. Aynı bölüm hem Sparkle güncelleme penceresinde hem uygulamanın "Yenilikler" penceresinde görünür.
 
 Hata ayıklama argümanları:
 - `--close-now` ve `--note-now`: Açılışta deneme olarak kepengi indirir, kilitlemez.
