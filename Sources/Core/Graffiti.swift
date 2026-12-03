@@ -151,6 +151,18 @@ func resized(_ f: PieceFrame, corner: Corner, toX: Double, toY: Double, minWidth
     return r
 }
 
+/// ⌥ ile boyutlandırma: merkez sabit, en-boy oranı korunur; köşe imleci izler.
+func resizedFromCenter(_ f: PieceFrame, toX: Double, toY: Double, minWidth: Double) -> PieceFrame {
+    guard f.w > 0 else { return f }
+    let aspect = f.h / f.w
+    let l = local(f, toX, toY)
+    let w = max(minWidth, max(2 * abs(l.x), 2 * abs(l.y) / aspect))
+    var r = f
+    r.w = w
+    r.h = w * aspect
+    return r
+}
+
 func rotated(_ f: PieceFrame, by delta: Double, snap: Bool) -> PieceFrame {
     var r = f
     r.rotation = f.rotation + delta

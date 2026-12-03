@@ -69,6 +69,16 @@ func graffitiTests() {
     let fixed2 = corners(r90b)[.bl]!
     expect(abs(fixed.x - fixed2.x) < 1e-6 && abs(fixed.y - fixed2.y) < 1e-6, "90° döndürülmüşte karşı köşe sabit")
 
+    // Merkezden büyütme (⌥): merkez sabit, en-boy korunur, en küçük genişlik
+    let cen = resizedFromCenter(rf, toX: 200, toY: 150, minWidth: 24)
+    expect(cen.cx == 100 && cen.cy == 100, "merkez sabit")
+    expectNear(cen.w, 200, tol: 1e-9, "köşe merkeze 100 pt → genişlik 200")
+    expectNear(cen.h / cen.w, 0.5, tol: 1e-9, "merkezden büyütmede en-boy korunur")
+    expectNear(resizedFromCenter(rf, toX: 101, toY: 100, minWidth: 24).w, 24, tol: 1e-9, "merkezden küçültme sınırı")
+    let cr = resizedFromCenter(r90, toX: 100 - 25, toY: 100 + 100, minWidth: 24)   // 90°: yerel x ekranda y yönünde
+    expect(abs(cr.cx - 100) < 1e-9 && abs(cr.cy - 100) < 1e-9, "döndürülmüşte merkez sabit")
+    expectNear(cr.w, 200, tol: 1e-6, "döndürülmüşte yerel eksenle ölçülür")
+
     // rotateTests
     expectNear(rotated(sq, by: 0.2, snap: true).rotation, .pi / 12, tol: 1e-9, "15° adım")
     expectNear(rotated(sq, by: 0.2, snap: false).rotation, 0.2, tol: 1e-12, "serbest döndürme")

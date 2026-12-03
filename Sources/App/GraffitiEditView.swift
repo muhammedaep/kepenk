@@ -199,7 +199,8 @@ final class GraffitiEditView: NSView {
         window?.makeFirstResponder(self)
         let p = facePoint(e)
         if let f = frameOfSelected(), let k = hitCorner(f, x: p.x, y: p.y, radius: 12) {
-            mode = e.modifierFlags.contains(.option) ? .rotate(start: f, angle0: atan2(p.y - f.cy, p.x - f.cx)) : .resize(k)
+            // ⌘ + köşe: döndür. Köşe: büyüt (⌥ basılıysa merkezden).
+            mode = e.modifierFlags.contains(.command) ? .rotate(start: f, angle0: atan2(p.y - f.cy, p.x - f.cx)) : .resize(k)
             beginInteraction(before: collage)
             return
         }
@@ -225,7 +226,9 @@ final class GraffitiEditView: NSView {
             var n = f; n.cx = p.x + dx; n.cy = p.y + dy
             setSelected(n)
         case .resize(let k):
-            setSelected(resized(f, corner: k, toX: p.x, toY: p.y, minWidth: graffitiMinWidth))
+            setSelected(e.modifierFlags.contains(.option)
+                ? resizedFromCenter(f, toX: p.x, toY: p.y, minWidth: graffitiMinWidth)
+                : resized(f, corner: k, toX: p.x, toY: p.y, minWidth: graffitiMinWidth))
         case .rotate(let start, let a0):
             var base = f; base.rotation = start.rotation
             setSelected(rotated(base, by: atan2(p.y - f.cy, p.x - f.cx) - a0, snap: e.modifierFlags.contains(.shift)))
@@ -296,8 +299,13 @@ final class GraffitiEditView: NSView {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.image]
-        panel.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 1)
-        guard panel.runModal() == .OK, isLive else { return }
+        // runModal panelin seviyesini sıfırlıyor: panel açıkken kepengi normal seviyeye indir.
+        let overlay = window, oldLevel = overlay?.level
+        overlay?.level = .normal
+        let result = panel.runModal()
+        if let oldLevel { overlay?.level = oldLevel }
+        overlay?.makeKeyAndOrderFront(nil)
+        guard result == .OK, isLive else { return }
         add(panel.urls, at: nil)
     }
 

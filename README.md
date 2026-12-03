@@ -29,7 +29,7 @@ macOS için dükkân kepengi şeklinde bir ekran koruyucu ve kilit. Kepenk ayrı
 - **Grafiti:**
   - Menüden "Grafiti Düzenle…"yi seç. Kepenk imlecin olduğu ekranda iner, Mac kilitlenmez.
   - "+ Ekle" ile PNG (ya da JPEG, HEIC) seç ya da Finder'dan kepengin üstüne sürükle. Birden çok grafitiyle kolaj kurabilirsin.
-  - Sürükleyerek taşı, köşeden büyüt, ⌥ ile köşeden ya da trackpad'de iki parmakla döndür. ⌘Z geri alır, Delete siler.
+  - Sürükleyerek taşı, köşeden büyüt (⌥ basılıysa merkezden büyür), ⌘ ile köşeden ya da trackpad'de iki parmakla döndür. ⌘Z geri alır, Delete siler.
   - "Bitti" kaydeder. Grafiti lamellere boyanmış gibi oturur, kepenk inerken lamellerle bölünür ve kilit ekranında da görünür.
   - Saydam PNG'ler en iyi sonucu verir. Dosyalar `~/Library/Application Support/Kepenk/Graffiti/` içine kopyalanır.
 - **Menüden:** İkona sağ tıkla ya da ⌥ ile tıkla. Menüde şunlar var:

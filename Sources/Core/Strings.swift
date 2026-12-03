@@ -96,8 +96,8 @@ private let table: [S: (tr: String, en: String)] = [
     .graffitiDiscard: ("Kaydetme", "Don't Save"),
     .graffitiImportFailed: ("Şu dosyalar eklenemedi: %@", "These files couldn't be added: %@"),
     .graffitiLimit: ("En fazla %ld grafiti eklenebilir.", "You can add up to %ld pieces."),
-    .graffitiHint: ("Sürükle: taşı · Köşe: büyüt · ⌥ köşe ya da iki parmak: döndür · ⌘Z: geri al",
-                    "Drag: move · Corner: resize · ⌥ corner or two fingers: rotate · ⌘Z: undo"),
+    .graffitiHint: ("Sürükle: taşı · Köşe: büyüt (⌥: merkezden) · ⌘ köşe ya da iki parmak: döndür · ⌘Z: geri al",
+                    "Drag: move · Corner: resize (⌥: from center) · ⌘ corner or two fingers: rotate · ⌘Z: undo"),
 
     .themeKrem: ("Krem", "Cream"),
     .themeCelik: ("Çelik", "Steel"),
