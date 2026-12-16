@@ -113,6 +113,28 @@ final class NoteWindowController: NSWindowController, NSTextViewDelegate, NSWind
         close()
     }
 
+    /// Ekran düzeni değişti (ör. kapak kapandı): pencere kaybolan ekranda kalmasın, yeniden kurulan
+    /// kepenk pencerelerinin üstünde ve odakta olsun.
+    func screensChanged() {
+        guard isShown, let window else { return }
+        window.center()
+        NSApp.activate(ignoringOtherApps: true)
+        window.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(textView)
+    }
+
+    /// Ekran değişikliği ve kilit sırasında kapanan pencere WindowServer'da görüntü olarak kalabiliyor:
+    /// önce açıkça ekrandan kaldır, kısa süre sonra bir kez daha.
+    override func close() {
+        window?.orderOut(nil)
+        super.close()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.window?.isVisible != true else { return }
+            self.window?.orderOut(nil)
+        }
+    }
+
     var isShown: Bool { window?.isVisible == true }
 
     func windowWillClose(_ notification: Notification) {

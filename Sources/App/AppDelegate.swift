@@ -117,6 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lockManager.screensChanged()
         controller.rebuildOverlays()
         rebuildHandles()
+        noteWindow.screensChanged()   // kepenk pencereleri yeniden kuruldu; not penceresi üstte ve odakta kalsın
     }
 
     /// Kepenk oturdu. İki parmakla indirildiyse önce not yazılır, kilit ondan sonra.
