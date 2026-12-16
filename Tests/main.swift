@@ -20,6 +20,7 @@ group("updateGate", updateGateTests)
 group("graffiti", graffitiTests)
 group("graffitiStore", graffitiStoreTests)
 group("whatsNew", whatsNewTests)
+group("wallpaperStore", wallpaperStoreTests)
 
 print("\(testGroups) test grubu, \(testFailures) hata")
 exit(testFailures == 0 ? 0 : 1)

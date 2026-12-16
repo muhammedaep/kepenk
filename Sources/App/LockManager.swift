@@ -16,6 +16,8 @@ final class LockManager {
     /// Kepenk'in başlattığı bir kilit sürüyor mu (bekleme, doğrulama ya da kilitli)?
     var didInitiateLock: Bool { flow.isActive }
     var onUnlock: (() -> Void)?
+    /// Son kilidin teması ve notu: kilitliyken yeni bağlanan ekrana da kepenk konabilsin diye.
+    private var lastLock: (theme: ThemeID, note: String?)?
 
     private lazy var dir: URL = {
         let d = fm.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Kepenk")
@@ -46,6 +48,7 @@ final class LockManager {
             return
         }
         guard !flow.isActive else { return }
+        lastLock = (theme, note)
         swapWallpapers(theme: theme, note: note)
         _ = flow.start()
         lockCompletion = completion
@@ -124,9 +127,12 @@ final class LockManager {
         var records = pending.load()     // önceki geri yüklenememiş kayıtlar korunur
         var toSet: [(NSScreen, URL)] = []
         let stamp = Int(Date().timeIntervalSince1970 * 1000)
+        let store = Self.wallpaperStore()
 
         for screen in NSScreen.screens {
             guard let id = Self.uuid(of: screen), !records.contains(where: { $0.displayUUID == id }) else { continue }
+            // Aerial/dinamik duvar kâğıdına dokunma: macOS eski bir resmi bildirir, geri yüklemek videoyu siler.
+            guard canSwapWallpaper(provider: store.flatMap { currentWallpaperProvider(store: $0, displayUUID: id) }) else { continue }
             guard let path = resolveCapturePath(reported: ws.desktopImageURL(for: screen)?.path,
                                                 fileExists: { self.fm.fileExists(atPath: $0) },
                                                 listDir: { (try? self.fm.contentsOfDirectory(atPath: $0)) ?? [] }) else { continue }
@@ -160,6 +166,37 @@ final class LockManager {
         for (screen, url) in toSet {
             let options = ws.desktopImageOptions(for: screen) ?? [:]
             try? ws.setDesktopImageURL(url, for: screen, options: options)
+        }
+    }
+
+    private static func wallpaperStore() -> [String: Any]? {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(wallpaperStorePath)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any]
+    }
+
+    /// Ekran yapılandırması değişti. Kepenk'in kilidi sürüyorsa (ör. kapak kapandı, yalnızca monitör kaldı)
+    /// macOS ya da bir duvar kâğıdı uygulaması resmi geri koymuş olabilir: kepenki yeniden uygula.
+    /// Değişiklik birkaç saniyeye yayılabildiği için iki kez denenir.
+    func screensChanged() {
+        guard didInitiateLock else { return restorePendingWallpapers() }
+        for delay in [1.0, 3.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.reapplyShutter() }
+        }
+    }
+
+    private func reapplyShutter() {
+        guard didInitiateLock else { return }
+        if let last = lastLock { swapWallpapers(theme: last.theme, note: last.note) }   // yeni bağlanan ekranlar
+        var screens: [String: NSScreen] = [:]
+        for s in NSScreen.screens { if let id = Self.uuid(of: s) { screens[id] = s } }
+        let actions = planReapply(records: pending.load(), connected: Set(screens.keys),
+                                  currentPath: { self.ws.desktopImageURL(for: screens[$0]!)?.path },
+                                  fileExists: { self.fm.fileExists(atPath: $0) })
+        for a in actions {
+            guard let screen = screens[a.displayUUID] else { continue }
+            let options = ws.desktopImageOptions(for: screen) ?? [:]
+            try? ws.setDesktopImageURL(URL(fileURLWithPath: a.path), for: screen, options: options)
         }
     }
 

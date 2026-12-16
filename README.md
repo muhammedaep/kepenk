@@ -64,7 +64,7 @@ Kilit ekranında kepengin görünmesi için Kepenk, kilitlemeden hemen önce mas
 - Asıl dosyanın bir yedeği `~/Library/Application Support/Kepenk/` içinde tutulur.
 - Kepenk kilitliyken kapanırsa duvar kâğıdın bir sonraki açılışta geri yüklenir.
 - Kilitliyken başka bir uygulama (örneğin Unsplash Wallpapers) duvar kâğıdını değiştirirse ona dokunulmaz.
-- Hareketli (Aerial) duvar kâğıtlarında ve karışık fotoğraf modunda kilit ekranında kepenk görünmeyebilir.
+- Hareketli (Aerial) ve dinamik duvar kâğıtlarında kilit ekranında kepenk görünmez; Kepenk bu duvar kâğıtlarına hiç dokunmaz, böylece değişmeden kalırlar.
 
 ## Derleme
 

@@ -114,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func screensChanged() {
-        lockManager.restorePendingWallpapers()
+        lockManager.screensChanged()
         controller.rebuildOverlays()
         rebuildHandles()
     }
