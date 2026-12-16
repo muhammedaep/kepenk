@@ -57,8 +57,15 @@ final class ShutterController: NSObject {
         }
         let wasAnimating = link != nil
         stopLink()
-        overlays.forEach { $0.orderOut(nil) }
-        overlays = NSScreen.screens.map { OverlayWindow(screen: $0, controller: self) }
+        // Değişmeyen ekranın penceresi kalır; eskiler ancak yenileri öne geldikten sonra kaldırılır
+        // (kapak kapanırken macOS art arda bildirim gönderir; arada masaüstü görünmesin).
+        let old = overlays
+        let screens = NSScreen.screens
+        let reuse = overlayReuse(existing: old.map(\.screenKey), screens: screens.map(OverlayWindow.key(of:)))
+        overlays = zip(screens, reuse).map { screen, i in i.map { old[$0] } ?? OverlayWindow(screen: screen, controller: self) }
+        let kept = Set(reuse.compactMap { $0 })
+        let retired = old.indices.filter { !kept.contains($0) }.map { old[$0] }
+        defer { retired.forEach { $0.orderOut(nil) } }
         applyTheme()
         if physics.phase != .open {
             overlays.forEach {

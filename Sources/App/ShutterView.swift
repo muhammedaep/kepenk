@@ -6,9 +6,11 @@ import QuartzCore
 final class OverlayWindow: NSWindow {
     let shutterView: ShutterView
     let screenFrame: NSRect
+    let screenKey: ScreenKey
 
     init(screen: NSScreen, controller: ShutterController) {
         screenFrame = screen.frame
+        screenKey = OverlayWindow.key(of: screen)
         shutterView = ShutterView(frame: NSRect(origin: .zero, size: screen.frame.size), controller: controller)
         super.init(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         setFrame(screen.frame, display: false)
@@ -24,6 +26,11 @@ final class OverlayWindow: NSWindow {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    static func key(of screen: NSScreen) -> ScreenKey {
+        let n = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
+        return ScreenKey(id: n?.uint32Value ?? 0, frame: screen.frame)
+    }
 }
 
 // MARK: - Katmanlı kepenk
